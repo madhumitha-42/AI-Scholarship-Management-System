@@ -1,0 +1,361 @@
+:root {
+  --gov-navy: #0b2545;
+  --gov-navy-light: #13315c;
+  --gov-teal: #0f766e;
+  --gov-teal-light: #14b8a6;
+  --gov-saffron: #d97706;
+  --gov-green: #15803d;
+  --gov-bg: #f4f7fb;
+  --gov-surface: #ffffff;
+  --gov-border: #dbe4ef;
+  --gov-text: #1e293b;
+  --gov-muted: #52637a;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  background-color: var(--gov-bg);
+  color: var(--gov-text);
+  line-height: 1.55;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+a {
+  color: var(--gov-teal);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+/* Top Government Ribbon */
+.gov-top-strip {
+  background: #071931;
+  color: #e2e8f0;
+  font-size: 0.78rem;
+  padding: 0.35rem 0;
+  border-bottom: 3px solid var(--gov-saffron);
+}
+
+.gov-top-strip .container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* Primary Header / Navbar */
+.gov-navbar {
+  background: var(--gov-navy);
+  color: #ffffff;
+  padding: 0.7rem 0;
+  box-shadow: 0 2px 10px rgba(11, 37, 69, 0.14);
+}
+
+.gov-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: #ffffff !important;
+  text-decoration: none !important;
+}
+
+.gov-emblem-badge {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--gov-teal), #0d9488);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 1rem;
+  color: #ffffff;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.gov-nav-links {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.gov-nav-link {
+  color: #dbeafe !important;
+  padding: 0.42rem 0.75rem;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-decoration: none !important;
+  transition: background 0.15s ease;
+}
+
+.gov-nav-link:hover,
+.gov-nav-link.active {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff !important;
+}
+
+/* Cards & Surfaces */
+.portal-card {
+  background: var(--gov-surface);
+  border: 1px solid var(--gov-border);
+  border-radius: 10px;
+  padding: 1.35rem;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+}
+
+.portal-hero {
+  background: linear-gradient(125deg, var(--gov-navy) 0%, #163b6d 60%, var(--gov-teal) 100%);
+  color: #ffffff;
+  border-radius: 12px;
+  padding: 2.25rem;
+  box-shadow: 0 10px 25px rgba(11, 37, 69, 0.15);
+}
+
+.stat-tile {
+  background: #ffffff;
+  border: 1px solid var(--gov-border);
+  border-left: 4px solid var(--gov-teal);
+  border-radius: 8px;
+  padding: 1rem 1.2rem;
+}
+
+.stat-tile.navy {
+  border-left-color: var(--gov-navy);
+}
+
+.stat-tile.amber {
+  border-left-color: var(--gov-saffron);
+}
+
+.stat-tile.green {
+  border-left-color: var(--gov-green);
+}
+
+.stat-value {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: var(--gov-navy);
+  line-height: 1.2;
+}
+
+.stat-label {
+  font-size: 0.85rem;
+  color: var(--gov-muted);
+  margin-top: 0.2rem;
+}
+
+/* Badges */
+.badge-verified {
+  background: #dcfce7;
+  color: #166534;
+  border: 1px solid #bbf7d0;
+  font-weight: 600;
+  font-size: 0.75rem;
+  padding: 0.25rem 0.55rem;
+  border-radius: 999px;
+  display: inline-block;
+}
+
+.badge-demo {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fde68a;
+  font-weight: 600;
+  font-size: 0.75rem;
+  padding: 0.25rem 0.55rem;
+  border-radius: 999px;
+  display: inline-block;
+}
+
+.status-pill {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  display: inline-block;
+}
+
+.status-Draft { background: #e2e8f0; color: #334155; }
+.status-Submitted { background: #dbeafe; color: #1e40af; }
+.status-Under-Review { background: #fef3c7; color: #92400e; }
+.status-Documents-Required { background: #ffedd5; color: #9a3412; }
+.status-Approved { background: #dcfce7; color: #166534; }
+.status-Rejected { background: #fee2e2; color: #991b1b; }
+.status-Pending { background: #e2e8f0; color: #334155; }
+.status-Verified { background: #dcfce7; color: #166534; }
+.status-Reupload-Required { background: #ffedd5; color: #9a3412; }
+
+/* Buttons */
+.btn-gov-primary {
+  background: var(--gov-navy);
+  color: #ffffff !important;
+  border: 1px solid var(--gov-navy);
+  font-weight: 600;
+}
+
+.btn-gov-primary:hover {
+  background: var(--gov-navy-light);
+}
+
+.btn-gov-teal {
+  background: var(--gov-teal);
+  color: #ffffff !important;
+  border: 1px solid var(--gov-teal);
+  font-weight: 600;
+}
+
+.btn-gov-teal:hover {
+  background: #0d665f;
+}
+
+/* Timeline */
+.timeline-list {
+  list-style: none;
+  padding-left: 1rem;
+  border-left: 2px solid var(--gov-border);
+  margin: 0;
+}
+
+.timeline-item {
+  position: relative;
+  padding: 0 0 1rem 1rem;
+}
+
+.timeline-item::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--gov-teal);
+  position: absolute;
+  left: -1.33rem;
+  top: 0.35rem;
+}
+
+/* Chatbot */
+.chat-window {
+  height: 430px;
+  overflow-y: auto;
+  background: #f8fafc;
+  border: 1px solid var(--gov-border);
+  border-radius: 8px;
+  padding: 1rem;
+}
+
+.chat-bubble {
+  max-width: 82%;
+  padding: 0.75rem 1rem;
+  border-radius: 10px;
+  margin-bottom: 0.75rem;
+  white-space: pre-wrap;
+  font-size: 0.94rem;
+}
+
+.chat-bubble.user {
+  background: var(--gov-navy);
+  color: #ffffff;
+  margin-left: auto;
+}
+
+.chat-bubble.bot {
+  background: #ffffff;
+  border: 1px solid var(--gov-border);
+  color: var(--gov-text);
+}
+
+/* Footer */
+.gov-footer {
+  margin-top: auto;
+  background: var(--gov-navy);
+  color: #cbd5e1;
+  padding: 1.5rem 0;
+  font-size: 0.85rem;
+}
+
+.disclaimer-box {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-left: 4px solid var(--gov-navy);
+  border-radius: 6px;
+  padding: 0.75rem 1rem;
+  font-size: 0.86rem;
+  color: #1e3a8a;
+}
+
+/* Minimal fallback grid if CDN Bootstrap is offline */
+.container {
+  width: 100%;
+  max-width: 1200px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+
+/* Real-Time Live Indicator & Toast Container */
+.live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(20, 184, 166, 0.18);
+  color: #99f6e4;
+  border: 1px solid rgba(20, 184, 166, 0.45);
+}
+
+.live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #22c55e;
+  display: inline-block;
+  animation: livePulse 1.8s infinite;
+}
+
+.live-pill.offline .live-dot {
+  background: #f59e0b;
+  animation: none;
+}
+
+@keyframes livePulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(1.25); }
+}
+
+.realtime-toast-stack {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 1080;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: 340px;
+}
+
+.realtime-toast {
+  background: #0b2545;
+  color: #ffffff;
+  border-left: 4px solid #14b8a6;
+  border-radius: 8px;
+  padding: 0.75rem 0.95rem;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.25);
+  font-size: 0.84rem;
+}
+

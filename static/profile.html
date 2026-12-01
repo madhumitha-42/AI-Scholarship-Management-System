@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Profile | Tribal Scholar AI Portal</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="/static/css/portal.css" rel="stylesheet" />
+</head>
+<body>
+  <header id="portal-header"></header>
+
+  <main class="container my-4">
+    <div class="portal-card">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+          <h3 class="fw-bold mb-1">Student Profile &amp; Eligibility Information</h3>
+          <p class="text-muted small mb-0">Only necessary academic and eligibility fields are collected. Sensitive information is never exposed publicly.</p>
+        </div>
+        <a href="/recommendations" class="btn btn-gov-teal btn-sm">Run AI Eligibility Match</a>
+      </div>
+      <div id="profile-alert"></div>
+      <form id="profile-form" class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">Full Name *</label>
+          <input type="text" id="full_name" class="form-control" required />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">Contact Number</label>
+          <input type="text" id="contact_number" class="form-control" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">State / UT</label>
+          <input type="text" id="state" class="form-control" placeholder="e.g., Madhya Pradesh" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">District</label>
+          <input type="text" id="district" class="form-control" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Gender</label>
+          <select id="gender" class="form-select">
+            <option value="">Prefer not to say</option>
+            <option value="Female">Female</option>
+            <option value="Male">Male</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Education Level *</label>
+          <select id="education_level" class="form-select" required>
+            <option value="Class IX">Class IX</option>
+            <option value="Class X">Class X</option>
+            <option value="Class XI">Class XI</option>
+            <option value="Class XII">Class XII</option>
+            <option value="Diploma">Diploma</option>
+            <option value="Undergraduate">Undergraduate</option>
+            <option value="Postgraduate">Postgraduate</option>
+            <option value="M.Phil.">M.Phil.</option>
+            <option value="Ph.D.">Ph.D.</option>
+            <option value="Post-Doctoral">Post-Doctoral</option>
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Institution Type</label>
+          <select id="institution_type" class="form-select">
+            <option value="">Select type</option>
+            <option value="School">Recognized School</option>
+            <option value="State/Central University or College">State/Central University or College</option>
+            <option value="Premier / Top Class Institute (IIT/IIM/NIT/AIIMS)">Premier / Top Class Institute (IIT/IIM/NIT/AIIMS)</option>
+            <option value="Foreign University (QS Ranked)">Foreign University (QS Ranked)</option>
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Hosteller / Day Scholar</label>
+          <select id="hosteller_status" class="form-select">
+            <option value="">Select</option>
+            <option value="Day Scholar">Day Scholar</option>
+            <option value="Hosteller">Hosteller</option>
+          </select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">Institution / School Name</label>
+          <input type="text" id="institution" class="form-control" />
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Course / Stream</label>
+          <input type="text" id="course" class="form-control" placeholder="e.g., B.Tech / Class X" />
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Academic Year</label>
+          <input type="text" id="academic_year" class="form-control" placeholder="e.g., 2025-26 / 2nd Year" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">Previous Academic Score (%)</label>
+          <input type="number" step="0.1" min="0" max="100" id="academic_percentage" class="form-control" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">Annual Family Income (INR)</label>
+          <input type="number" min="0" id="annual_family_income" class="form-control" placeholder="e.g., 220000" />
+        </div>
+        <div class="col-12 d-flex flex-wrap gap-4">
+          <div class="form-check">
+            <input type="checkbox" class="form-check-input" id="is_st_category" />
+            <label class="form-check-label" for="is_st_category">Scheduled Tribe (ST) Category</label>
+          </div>
+          <div class="form-check">
+            <input type="checkbox" class="form-check-input" id="is_pvtg" />
+            <label class="form-check-label" for="is_pvtg">Particularly Vulnerable Tribal Group (PVTG)</label>
+          </div>
+          <div class="form-check">
+            <input type="checkbox" class="form-check-input" id="disability_status" />
+            <label class="form-check-label" for="disability_status">Person with Benchmark Disability (PwBD)</label>
+          </div>
+        </div>
+        <div class="col-12">
+          <button type="submit" class="btn btn-gov-primary px-4">Save Profile Changes</button>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <footer id="portal-footer" class="gov-footer"></footer>
+
+  <script src="/static/js/api.js"></script>
+  <script>
+    (async function () {
+      const auth = await renderPortalLayout("/profile", "student");
+      if (!auth) return;
+
+      const data = await apiRequest("/api/student/profile");
+      const s = data.student;
+      document.getElementById("full_name").value = s.full_name || "";
+      document.getElementById("contact_number").value = s.contact_number || "";
+      document.getElementById("state").value = s.state || "";
+      document.getElementById("district").value = s.district || "";
+      document.getElementById("gender").value = s.gender || "";
+      document.getElementById("education_level").value = s.education_level || "Undergraduate";
+      document.getElementById("institution_type").value = s.institution_type || "";
+      document.getElementById("hosteller_status").value = s.hosteller_status || "";
+      document.getElementById("institution").value = s.institution || "";
+      document.getElementById("course").value = s.course || "";
+      document.getElementById("academic_year").value = s.academic_year || "";
+      document.getElementById("academic_percentage").value = s.academic_percentage ?? "";
+      document.getElementById("annual_family_income").value = s.annual_family_income ?? "";
+      document.getElementById("is_st_category").checked = !!s.is_st_category;
+      document.getElementById("is_pvtg").checked = !!s.is_pvtg;
+      document.getElementById("disability_status").checked = !!s.disability_status;
+
+      document.getElementById("profile-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try {
+          const pctVal = document.getElementById("academic_percentage").value;
+          const incVal = document.getElementById("annual_family_income").value;
+          const payload = {
+            full_name: document.getElementById("full_name").value.trim(),
+            contact_number: document.getElementById("contact_number").value.trim() || null,
+            state: document.getElementById("state").value.trim() || null,
+            district: document.getElementById("district").value.trim() || null,
+            gender: document.getElementById("gender").value || null,
+            education_level: document.getElementById("education_level").value,
+            institution_type: document.getElementById("institution_type").value || null,
+            hosteller_status: document.getElementById("hosteller_status").value || null,
+            institution: document.getElementById("institution").value.trim() || null,
+            course: document.getElementById("course").value.trim() || null,
+            academic_year: document.getElementById("academic_year").value.trim() || null,
+            academic_percentage: pctVal !== "" ? Number(pctVal) : null,
+            annual_family_income: incVal !== "" ? parseInt(incVal, 10) : null,
+            is_st_category: document.getElementById("is_st_category").checked,
+            is_pvtg: document.getElementById("is_pvtg").checked,
+            disability_status: document.getElementById("disability_status").checked,
+          };
+          const res = await apiRequest("/api/student/profile", { method: "PUT", body: JSON.stringify(payload) });
+          showAlert("profile-alert", res.message, "success");
+        } catch (err) {
+          showAlert("profile-alert", err.message, "danger");
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

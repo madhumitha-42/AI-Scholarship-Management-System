@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Scholarship Recommendations | Tribal Scholar AI Portal</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="/static/css/portal.css" rel="stylesheet" />
+</head>
+<body>
+  <header id="portal-header"></header>
+
+  <main class="container my-4">
+    <div class="portal-card mb-4">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+        <div>
+          <h3 class="fw-bold mb-1">AI Scholarship Recommendation Engine</h3>
+          <p class="text-muted small mb-0">Transparent eligibility comparison against verified Ministry of Tribal Affairs criteria.</p>
+        </div>
+        <span id="engine-badge" class="badge text-bg-info">Evaluating...</span>
+      </div>
+      <div class="disclaimer-box mb-3" id="disclaimer-box">
+        Advisory Guidance Only: Official Ministry of Tribal Affairs and State/UT authorities determine final eligibility.
+      </div>
+
+      <form id="eval-form" class="row g-2 align-items-end">
+        <div class="col-md-3">
+          <label class="form-label small fw-semibold">Education Level</label>
+          <select id="education_level" class="form-select form-select-sm">
+            <option value="">-- Select --</option>
+            <option value="Class IX">Class IX</option>
+            <option value="Class X">Class X</option>
+            <option value="Class XI">Class XI</option>
+            <option value="Class XII">Class XII</option>
+            <option value="Diploma">Diploma</option>
+            <option value="Undergraduate">Undergraduate</option>
+            <option value="Postgraduate">Postgraduate</option>
+            <option value="M.Phil.">M.Phil.</option>
+            <option value="Ph.D.">Ph.D.</option>
+            <option value="Post-Doctoral">Post-Doctoral</option>
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small fw-semibold">Annual Family Income (INR)</label>
+          <input type="number" id="annual_family_income" class="form-control form-control-sm" placeholder="e.g., 200000" />
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small fw-semibold">Previous Score (%)</label>
+          <input type="number" step="0.1" id="academic_percentage" class="form-control form-control-sm" placeholder="e.g., 78" />
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small fw-semibold">ST Category</label>
+          <select id="is_st_category" class="form-select form-select-sm">
+            <option value="true">Yes (ST)</option>
+            <option value="false">No</option>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <button type="submit" class="btn btn-gov-teal btn-sm w-100">Evaluate Match</button>
+        </div>
+      </form>
+    </div>
+
+    <div id="ai-summary-card" class="portal-card mb-4 d-none">
+      <h6 class="fw-bold mb-1">AI Advisory Summary</h6>
+      <p id="ai-summary-text" class="small mb-2"></p>
+      <div id="global-missing" class="small text-warning fw-semibold"></div>
+    </div>
+
+    <div id="rec-results" class="row g-3"></div>
+  </main>
+
+  <footer id="portal-footer" class="gov-footer"></footer>
+
+  <script src="/static/js/api.js"></script>
+  <script>
+    function renderRecommendations(data) {
+      document.getElementById("engine-badge").textContent =
+        data.engine_mode === "gemini" ? "Gemini AI + Verified Rules" : "Verified Rule Engine (Fallback)";
+      document.getElementById("disclaimer-box").textContent = data.disclaimer;
+      document.getElementById("ai-summary-card").classList.remove("d-none");
+      document.getElementById("ai-summary-text").textContent = data.ai_summary;
+      document.getElementById("global-missing").textContent = data.global_missing_profile.length
+        ? "Missing Profile Fields for Better Accuracy: " + data.global_missing_profile.join(", ")
+        : "";
+
+      const el = document.getElementById("rec-results");
+      el.innerHTML = data.recommendations.map(r => `
+        <div class="col-12">
+          <div class="portal-card">
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+              <div>
+                ${r.is_verified_official ? `<span class="badge-verified">Verified Official Info</span>` : `<span class="badge-demo">Demonstration Record</span>`}
+                <span class="badge text-bg-primary ms-1">Match Score: ${r.match_score}%</span>
+                <span class="badge text-bg-light border text-dark ms-1">${escapeHtml(r.suitability_label)}</span>
+                <h5 class="fw-bold mt-2 mb-0">${escapeHtml(r.title)}</h5>
+              </div>
+              <div class="d-flex gap-2">
+                <a href="/scholarship-details?id=${r.scholarship_id}" class="btn btn-sm btn-outline-primary">Details</a>
+                <a href="/apply?scholarship_id=${r.scholarship_id}" class="btn btn-sm btn-gov-teal">Apply</a>
+              </div>
+            </div>
+            <div class="row g-3 small mt-1">
+              <div class="col-md-4">
+                <strong class="text-success">Why It May Be Suitable:</strong>
+                <ul class="ps-3 mb-0 mt-1">${r.reasons.length ? r.reasons.map(x => `<li>${escapeHtml(x)}</li>`).join("") : "<li>No matching criteria recorded yet.</li>"}</ul>
+              </div>
+              <div class="col-md-4">
+                <strong class="text-warning-emphasis">Missing Eligibility Info / Gaps:</strong>
+                <ul class="ps-3 mb-0 mt-1">
+                  ${r.missing_info.map(x => `<li>Missing: ${escapeHtml(x)}</li>`).join("")}
+                  ${r.eligibility_gaps.map(x => `<li class="text-danger">Gap: ${escapeHtml(x)}</li>`).join("")}
+                  ${(!r.missing_info.length && !r.eligibility_gaps.length) ? "<li>No missing eligibility items detected.</li>" : ""}
+                </ul>
+              </div>
+              <div class="col-md-4">
+                <strong class="text-navy">Required Documents Checklist:</strong>
+                <ul class="ps-3 mb-0 mt-1">${r.required_documents.map(x => `<li>${escapeHtml(x)}</li>`).join("")}</ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    (async function () {
+      const auth = await renderPortalLayout("/recommendations");
+      if (auth && auth.authenticated && auth.role === "student") {
+        const s = auth.user;
+        document.getElementById("education_level").value = s.education_level || "";
+        document.getElementById("annual_family_income").value = s.annual_family_income ?? "";
+        document.getElementById("academic_percentage").value = s.academic_percentage ?? "";
+        document.getElementById("is_st_category").value = String(!!s.is_st_category);
+        const data = await apiRequest("/api/recommendations");
+        renderRecommendations(data);
+      } else {
+        const data = await apiRequest("/api/recommendations/evaluate", {
+          method: "POST",
+          body: JSON.stringify({ education_level: "Undergraduate", is_st_category: true }),
+        });
+        renderRecommendations(data);
+      }
+
+      const runEval = async () => {
+        const inc = document.getElementById("annual_family_income").value;
+        const pct = document.getElementById("academic_percentage").value;
+        const data = await apiRequest("/api/recommendations/evaluate", {
+          method: "POST",
+          body: JSON.stringify({
+            education_level: document.getElementById("education_level").value || null,
+            annual_family_income: inc !== "" ? parseInt(inc, 10) : null,
+            academic_percentage: pct !== "" ? Number(pct) : null,
+            is_st_category: document.getElementById("is_st_category").value === "true",
+          }),
+        });
+        renderRecommendations(data);
+      };
+
+      let recTimer = null;
+      const debouncedEval = () => {
+        clearTimeout(recTimer);
+        recTimer = setTimeout(runEval, 220);
+      };
+
+      document.getElementById("eval-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        await runEval();
+      });
+      document.getElementById("education_level").addEventListener("change", debouncedEval);
+      document.getElementById("is_st_category").addEventListener("change", debouncedEval);
+      document.getElementById("annual_family_income").addEventListener("input", debouncedEval);
+      document.getElementById("academic_percentage").addEventListener("input", debouncedEval);
+      window.onRealtimeEvent = (evt) => {
+        if (evt.type === "scholarship_updated") runEval();
+      };
+    })();
+  </script>
+</body>
+</html>

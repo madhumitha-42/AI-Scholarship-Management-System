@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Dashboard | Tribal Scholar AI Portal</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="/static/css/portal.css" rel="stylesheet" />
+</head>
+<body>
+  <header id="portal-header"></header>
+
+  <main class="container my-4">
+    <div id="dash-alert"></div>
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+      <div>
+        <h3 class="fw-bold mb-0" id="welcome-heading">Student Dashboard</h3>
+        <div class="text-muted small" id="profile-status-line">Loading your portal overview...</div>
+      </div>
+      <div class="d-flex gap-2 flex-wrap">
+        <a href="/recommendations" class="btn btn-gov-teal btn-sm">AI Recommendations</a>
+        <a href="/apply" class="btn btn-gov-primary btn-sm">+ New Application</a>
+      </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-3">
+        <div class="stat-tile navy">
+          <div class="stat-value" id="stat-apps">-</div>
+          <div class="stat-label">My Applications</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-tile">
+          <div class="stat-value" id="stat-schemes">-</div>
+          <div class="stat-label">Active Schemes</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-tile amber">
+          <div class="stat-value" id="stat-notifs">-</div>
+          <div class="stat-label">Unread Alerts</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-tile green">
+          <div class="stat-value" id="stat-profile">-</div>
+          <div class="stat-label">Profile Readiness</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-lg-7">
+        <div class="portal-card h-100">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0">Recent Applications</h5>
+            <a href="/tracking" class="small">View All &amp; Track</a>
+          </div>
+          <div id="recent-apps-list" class="small text-muted">Loading...</div>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="portal-card h-100">
+          <h5 class="fw-bold mb-3">Notifications &amp; Deadline Alerts</h5>
+          <div id="notifications-list" class="small text-muted">Loading...</div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer id="portal-footer" class="gov-footer"></footer>
+
+  <script src="/static/js/api.js"></script>
+  <script>
+    async function markRead(id) {
+      await apiRequest(`/api/student/notifications/${id}/read`, { method: "POST" });
+      loadDashboard();
+    }
+
+    async function loadDashboard() {
+      try {
+        const data = await apiRequest("/api/student/dashboard");
+        const s = data.student;
+        document.getElementById("welcome-heading").textContent = `Welcome, ${s.full_name}`;
+        document.getElementById("profile-status-line").textContent =
+          `${s.education_level || "Student"} | ${s.state || "State not set"} | ${s.institution || "Update your institution in Profile"}`;
+
+        document.getElementById("stat-apps").textContent = data.summary.total_applications;
+        document.getElementById("stat-schemes").textContent = data.summary.active_scholarships_count;
+        document.getElementById("stat-notifs").textContent = data.summary.unread_notifications;
+        document.getElementById("stat-profile").textContent = s.profile_completed ? "Complete" : "Partial";
+
+        const appsEl = document.getElementById("recent-apps-list");
+        if (!data.recent_applications.length) {
+          appsEl.innerHTML = `<p class="mb-2">You have not started any scholarship applications yet.</p>
+            <a href="/recommendations" class="btn btn-sm btn-gov-teal">Check AI Recommended Schemes</a>`;
+        } else {
+          appsEl.innerHTML = `<div class="table-responsive"><table class="table table-sm align-middle mb-0">
+            <thead><tr><th>Ref #</th><th>Scheme</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>${data.recent_applications.map(a => `
+              <tr>
+                <td class="fw-semibold">${escapeHtml(a.reference_number)}</td>
+                <td>${escapeHtml(a.scholarship_title)}</td>
+                <td><span class="status-pill ${statusClass(a.status)}">${escapeHtml(a.status)}</span></td>
+                <td><a href="/tracking?id=${a.id}" class="btn btn-sm btn-outline-primary">Track</a></td>
+              </tr>`).join("")}</tbody></table></div>`;
+        }
+
+        const notifEl = document.getElementById("notifications-list");
+        if (!data.notifications.length) {
+          notifEl.innerHTML = "<p class='mb-0'>No notifications yet.</p>";
+        } else {
+          notifEl.innerHTML = data.notifications.map(n => `
+            <div class="p-2 mb-2 rounded border ${n.is_read ? "bg-white" : "bg-light border-primary"}">
+              <div class="d-flex justify-content-between align-items-start gap-2">
+                <strong class="small">${escapeHtml(n.title)}</strong>
+                ${n.is_read ? "" : `<button class="btn btn-link btn-sm p-0" onclick="markRead(${n.id})">Mark read</button>`}
+              </div>
+              <div class="small text-muted">${escapeHtml(n.message)}</div>
+            </div>
+          `).join("");
+        }
+      } catch (err) {
+        showAlert("dash-alert", err.message, "danger");
+      }
+    }
+
+    (async function () {
+      const auth = await renderPortalLayout("/dashboard", "student");
+      if (auth) await loadDashboard();
+      window.onRealtimeEvent = (evt) => {
+        if (["application_updated", "document_verified", "scholarship_updated"].includes(evt.type)) {
+          loadDashboard();
+        }
+      };
+    })();
+  </script>
+</body>
+</html>

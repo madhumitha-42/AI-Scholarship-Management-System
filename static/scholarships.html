@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scholarship Schemes | Tribal Scholar AI Portal</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="/static/css/portal.css" rel="stylesheet" />
+</head>
+<body>
+  <header id="portal-header"></header>
+
+  <main class="container my-4">
+    <div class="portal-card mb-4">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+          <h3 class="fw-bold mb-1">Scholarship &amp; Fellowship Directory</h3>
+          <p class="text-muted small mb-0">Browse Ministry of Tribal Affairs (MoTA) schemes. Verified official schemes are clearly distinguished from demonstration records.</p>
+        </div>
+        <a href="/recommendations" class="btn btn-gov-teal btn-sm">Get AI Match for My Profile</a>
+      </div>
+
+      <form id="filter-form" class="row g-2 align-items-end">
+        <div class="col-md-4">
+          <label class="form-label small fw-semibold">Search Keyword</label>
+          <input type="text" id="q" class="form-control form-control-sm" placeholder="e.g., Post-Matric, Ph.D., Overseas" />
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small fw-semibold">Category</label>
+          <select id="category" class="form-select form-select-sm">
+            <option value="">All Categories</option>
+            <option value="Pre-Matric">Pre-Matric</option>
+            <option value="Post-Matric">Post-Matric</option>
+            <option value="Fellowship">Fellowship</option>
+            <option value="Top Class">Top Class</option>
+            <option value="Overseas">Overseas</option>
+            <option value="Demonstration">Demonstration</option>
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small fw-semibold">Education Level</label>
+          <select id="education_level" class="form-select form-select-sm">
+            <option value="">All Levels</option>
+            <option value="Class IX">Class IX</option>
+            <option value="Class X">Class X</option>
+            <option value="Class XI">Class XI</option>
+            <option value="Class XII">Class XII</option>
+            <option value="Diploma">Diploma</option>
+            <option value="Undergraduate">Undergraduate</option>
+            <option value="Postgraduate">Postgraduate</option>
+            <option value="M.Phil.">M.Phil.</option>
+            <option value="Ph.D.">Ph.D.</option>
+          </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+          <button type="submit" class="btn btn-gov-primary btn-sm flex-grow-1">Filter</button>
+        </div>
+        <div class="col-12">
+          <div class="form-check">
+            <input type="checkbox" class="form-check-input" id="verified_only" />
+            <label class="form-check-label small" for="verified_only">Show only verified official Ministry of Tribal Affairs schemes</label>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <div id="scheme-results" class="row g-3">
+      <div class="col-12 text-muted small">Loading schemes...</div>
+    </div>
+  </main>
+
+  <footer id="portal-footer" class="gov-footer"></footer>
+
+  <script src="/static/js/api.js"></script>
+  <script>
+    async function loadSchemes() {
+      const params = new URLSearchParams();
+      const q = document.getElementById("q").value.trim();
+      const cat = document.getElementById("category").value;
+      const lvl = document.getElementById("education_level").value;
+      const ver = document.getElementById("verified_only").checked;
+      if (q) params.set("q", q);
+      if (cat) params.set("category", cat);
+      if (lvl) params.set("education_level", lvl);
+      if (ver) params.set("verified_only", "true");
+
+      const res = await apiRequest(`/api/scholarships?${params.toString()}`);
+      const el = document.getElementById("scheme-results");
+      if (!res.scholarships.length) {
+        el.innerHTML = `<div class="col-12"><div class="portal-card text-muted">No matching scholarship schemes found.</div></div>`;
+        return;
+      }
+      el.innerHTML = res.scholarships.map(s => `
+        <div class="col-md-6">
+          <div class="portal-card h-100 d-flex flex-column justify-content-between">
+            <div>
+              <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                ${s.is_verified_official ? `<span class="badge-verified">Verified Official Info</span>` : `<span class="badge-demo">Demonstration Record</span>`}
+                <span class="badge text-bg-secondary">${escapeHtml(s.category)}</span>
+              </div>
+              <h5 class="fw-bold mb-1">${escapeHtml(s.title)}</h5>
+              <div class="small text-muted mb-2">${escapeHtml(s.provider)}</div>
+              <p class="small mb-2">${escapeHtml(s.description)}</p>
+              <div class="small mb-1"><strong>Eligible Levels:</strong> ${escapeHtml(s.education_levels.join(", "))}</div>
+              <div class="small mb-1"><strong>Income Ceiling:</strong> ${formatCurrencyINR(s.income_limit_inr)}</div>
+              <div class="small text-muted mb-3"><strong>Deadline / Cycle:</strong> ${escapeHtml(s.deadline_date || "Check official portal")}</div>
+            </div>
+            <div class="d-flex gap-2">
+              <a href="/scholarship-details?id=${s.id}" class="btn btn-sm btn-gov-primary flex-grow-1">View Full Details</a>
+              <a href="/apply?scholarship_id=${s.id}" class="btn btn-sm btn-gov-teal">Apply Now</a>
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    (async function () {
+      await renderPortalLayout("/scholarships");
+      let searchTimer = null;
+      const debouncedLoad = () => {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(loadSchemes, 180);
+      };
+      document.getElementById("filter-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        loadSchemes();
+      });
+      document.getElementById("q").addEventListener("input", debouncedLoad);
+      document.getElementById("category").addEventListener("change", loadSchemes);
+      document.getElementById("education_level").addEventListener("change", loadSchemes);
+      document.getElementById("verified_only").addEventListener("change", loadSchemes);
+      window.onRealtimeEvent = (evt) => {
+        if (evt.type === "scholarship_updated") loadSchemes();
+      };
+      await loadSchemes();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Apply Online | Tribal Scholar AI Portal</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="/static/css/portal.css" rel="stylesheet" />
+</head>
+<body>
+  <header id="portal-header"></header>
+
+  <main class="container my-4">
+    <div class="row g-4">
+      <div class="col-lg-8">
+        <div class="portal-card">
+          <h3 class="fw-bold mb-1">Online Scholarship Application Form</h3>
+          <p class="text-muted small mb-3">Step 1: Fill details and save draft or submit. Step 2: Upload required PDF/image documents.</p>
+          <div id="apply-alert"></div>
+
+          <form id="apply-form" class="row g-3">
+            <div class="col-12">
+              <label class="form-label fw-semibold">Select Scholarship Scheme *</label>
+              <select id="scholarship_id" class="form-select" required></select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Academic Year *</label>
+              <input type="text" id="academic_year_applying" class="form-control" required value="2026-27" />
+            </div>
+            <div class="col-md-8">
+              <label class="form-label fw-semibold">Institution / School Name *</label>
+              <input type="text" id="institution_name" class="form-control" required />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Course / Class *</label>
+              <input type="text" id="course_name" class="form-control" required />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label fw-semibold">Previous Score (%)</label>
+              <input type="number" step="0.1" min="0" max="100" id="previous_percentage" class="form-control" />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label fw-semibold">Annual Income (INR)</label>
+              <input type="number" min="0" id="annual_family_income" class="form-control" />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Bank Account (Last 4 Digits Only)</label>
+              <input type="text" maxlength="4" pattern="\d{4}" id="bank_account_last4" class="form-control" placeholder="e.g., 4321" />
+            </div>
+            <div class="col-md-8">
+              <label class="form-label fw-semibold">Statement of Purpose / Academic Notes</label>
+              <input type="text" id="statement_of_purpose" class="form-control" placeholder="Brief note on academic goals" />
+            </div>
+            <div class="col-12">
+              <div class="form-check">
+                <input type="checkbox" class="form-check-input" id="declaration_accepted" />
+                <label class="form-check-label small" for="declaration_accepted">
+                  I declare that the information provided is true and accurate to the best of my knowledge, and understand that official authorities verify final eligibility.
+                </label>
+              </div>
+            </div>
+            <div class="col-12 d-flex gap-2 flex-wrap">
+              <button type="button" class="btn btn-outline-primary" onclick="saveApplication(false)">Save Draft &amp; Upload Documents</button>
+              <button type="button" class="btn btn-gov-teal" onclick="saveApplication(true)">Submit Final Application</button>
+            </div>
+          </form>
+        </div>
+
+        <div id="doc-upload-card" class="portal-card mt-4 d-none">
+          <h5 class="fw-bold mb-2">Upload Required Documents (Application <span id="active-ref"></span>)</h5>
+          <p class="small text-muted mb-3">Accepted: PDF, PNG, JPG/JPEG up to 5 MB. Uploaded files are stored privately and visible only to you and authorized reviewers.</p>
+          <div id="doc-alert"></div>
+          <form id="doc-form" class="row g-2 align-items-end mb-3">
+            <div class="col-md-5">
+              <label class="form-label small fw-semibold">Document Type *</label>
+              <select id="document_type" class="form-select form-select-sm" required></select>
+            </div>
+            <div class="col-md-5">
+              <label class="form-label small fw-semibold">File (PDF / Image) *</label>
+              <input type="file" id="doc_file" class="form-control form-control-sm" accept=".pdf,.png,.jpg,.jpeg" required />
+            </div>
+            <div class="col-md-2">
+              <button type="submit" class="btn btn-gov-primary btn-sm w-100">Upload</button>
+            </div>
+          </form>
+          <div id="missing-docs-alert" class="small mb-2"></div>
+          <div id="uploaded-docs-list" class="small"></div>
+        </div>
+      </div>
+
+      <div class="col-lg-4">
+        <div class="portal-card">
+          <h5 class="fw-bold mb-2">Required Documents Checklist</h5>
+          <p class="small text-muted">Based on your selected scheme:</p>
+          <ul id="scheme-docs-checklist" class="small ps-3 mb-0"></ul>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer id="portal-footer" class="gov-footer"></footer>
+
+  <script src="/static/js/api.js"></script>
+  <script>
+    let schemesList = [];
+    let currentAppId = null;
+
+    function updateChecklist() {
+      const selectedId = Number(document.getElementById("scholarship_id").value);
+      const scheme = schemesList.find(s => s.id === selectedId);
+      const ul = document.getElementById("scheme-docs-checklist");
+      const docSelect = document.getElementById("document_type");
+      if (!scheme) return;
+      ul.innerHTML = scheme.required_documents.map(d => `<li>${escapeHtml(d)}</li>`).join("");
+      docSelect.innerHTML = scheme.required_documents.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join("")
+        + `<option value="Other Supporting Document">Other Supporting Document</option>`;
+    }
+
+    async function refreshApplicationDocs(appId) {
+      const res = await apiRequest(`/api/applications/${appId}`);
+      const app = res.application;
+      currentAppId = app.id;
+      document.getElementById("doc-upload-card").classList.remove("d-none");
+      document.getElementById("active-ref").textContent = app.reference_number;
+
+      const missingEl = document.getElementById("missing-docs-alert");
+      missingEl.innerHTML = app.missing_documents.length
+        ? `<div class="alert alert-warning py-2 px-3"><strong>Missing Required Documents:</strong> ${escapeHtml(app.missing_documents.join(", "))}</div>`
+        : `<div class="alert alert-success py-2 px-3">All required document types have been uploaded!</div>`;
+
+      const listEl = document.getElementById("uploaded-docs-list");
+      listEl.innerHTML = app.documents.length
+        ? `<ul class="list-group list-group-flush">${app.documents.map(d => `
+            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+              <div>
+                <strong>${escapeHtml(d.document_type)}</strong> (${escapeHtml(d.original_filename)})
+                <span class="status-pill ${statusClass(d.verification_status)} ms-2">${escapeHtml(d.verification_status)}</span>
+              </div>
+              <a href="${escapeHtml(d.download_url)}" class="btn btn-sm btn-outline-secondary">Download</a>
+            </li>`).join("")}</ul>`
+        : `<p class="text-muted mb-0">No documents uploaded yet.</p>`;
+    }
+
+    async function saveApplication(submitNow) {
+      try {
+        const pct = document.getElementById("previous_percentage").value;
+        const inc = document.getElementById("annual_family_income").value;
+        const payload = {
+          scholarship_id: Number(document.getElementById("scholarship_id").value),
+          academic_year_applying: document.getElementById("academic_year_applying").value.trim(),
+          institution_name: document.getElementById("institution_name").value.trim(),
+          course_name: document.getElementById("course_name").value.trim(),
+          previous_percentage: pct !== "" ? Number(pct) : null,
+          annual_family_income: inc !== "" ? parseInt(inc, 10) : null,
+          bank_account_last4: document.getElementById("bank_account_last4").value.trim() || null,
+          statement_of_purpose: document.getElementById("statement_of_purpose").value.trim() || null,
+          declaration_accepted: document.getElementById("declaration_accepted").checked,
+          submit_now: submitNow,
+        };
+        const res = await apiRequest("/api/applications", { method: "POST", body: JSON.stringify(payload) });
+        showAlert("apply-alert", `${res.message} Reference #: ${res.application.reference_number}`, "success");
+        await refreshApplicationDocs(res.application.id);
+      } catch (err) {
+        showAlert("apply-alert", err.message, "danger");
+      }
+    }
+
+    (async function () {
+      const auth = await renderPortalLayout("/apply", "student");
+      if (!auth) return;
+
+      const s = auth.user;
+      document.getElementById("institution_name").value = s.institution || "";
+      document.getElementById("course_name").value = s.course || "";
+      document.getElementById("previous_percentage").value = s.academic_percentage ?? "";
+      document.getElementById("annual_family_income").value = s.annual_family_income ?? "";
+
+      const schemesRes = await apiRequest("/api/scholarships");
+      schemesList = schemesRes.scholarships || [];
+      const selectEl = document.getElementById("scholarship_id");
+      selectEl.innerHTML = schemesList.map(sc =>
+        `<option value="${sc.id}">${escapeHtml(sc.short_name)} (${sc.is_verified_official ? "Verified Official" : "Demo"})</option>`
+      ).join("");
+
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("scholarship_id")) selectEl.value = params.get("scholarship_id");
+      selectEl.addEventListener("change", updateChecklist);
+      updateChecklist();
+
+      document.getElementById("doc-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!currentAppId) {
+          showAlert("doc-alert", "Save a draft application first before uploading documents.", "warning");
+          return;
+        }
+        try {
+          const fd = new FormData();
+          fd.append("document_type", document.getElementById("document_type").value);
+          fd.append("file", document.getElementById("doc_file").files[0]);
+          const res = await apiRequest(`/api/applications/${currentAppId}/documents`, { method: "POST", body: fd });
+          showAlert("doc-alert", res.message, "success");
+          document.getElementById("doc-form").reset();
+          await refreshApplicationDocs(currentAppId);
+        } catch (err) {
+          showAlert("doc-alert", err.message, "danger");
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

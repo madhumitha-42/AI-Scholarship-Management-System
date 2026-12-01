@@ -1,0 +1,24 @@
+
+# Python environment
+venv/
+__pycache__/
+**/__pycache__/
+*.pyc
+
+# Private credentials
+.env
+.dev_secret
+
+# Database
+*.db
+*.sqlite3
+
+# Private uploads
+uploads/*
+!uploads/.gitkeep
+
+# Logs and temporary files
+logs/
+*.log
+*.pid
+*.zip

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scholarship Details | Tribal Scholar AI Portal</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="/static/css/portal.css" rel="stylesheet" />
+</head>
+<body>
+  <header id="portal-header"></header>
+
+  <main class="container my-4">
+    <div id="details-container" class="portal-card">
+      <div class="text-muted small">Loading scholarship scheme details...</div>
+    </div>
+  </main>
+
+  <footer id="portal-footer" class="gov-footer"></footer>
+
+  <script src="/static/js/api.js"></script>
+  <script>
+    (async function () {
+      await renderPortalLayout("/scholarships");
+      const params = new URLSearchParams(window.location.search);
+      const id = params.get("id");
+      const container = document.getElementById("details-container");
+      if (!id) {
+        container.innerHTML = `<div class="alert alert-warning mb-0">No scholarship selected. <a href="/scholarships">Browse schemes</a>.</div>`;
+        return;
+      }
+      try {
+        const res = await apiRequest(`/api/scholarships/${encodeURIComponent(id)}`);
+        const s = res.scholarship;
+        container.innerHTML = `
+          <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+            <div>
+              <div class="mb-2">
+                ${s.is_verified_official ? `<span class="badge-verified">Verified Official MoTA Scheme</span>` : `<span class="badge-demo">Demonstration Scheme (Non-Official)</span>`}
+                <span class="badge text-bg-secondary ms-1">${escapeHtml(s.scheme_type)}</span>
+              </div>
+              <h3 class="fw-bold mb-1">${escapeHtml(s.title)}</h3>
+              <div class="text-muted small">${escapeHtml(s.provider)} • Source: ${escapeHtml(s.source_reference || "Portal Database")}</div>
+            </div>
+            <div class="d-flex gap-2">
+              <a href="/apply?scholarship_id=${s.id}" class="btn btn-gov-teal">Apply for This Scheme</a>
+              <a href="/scholarships" class="btn btn-outline-secondary">Back to List</a>
+            </div>
+          </div>
+          <hr />
+          <div class="row g-4">
+            <div class="col-lg-8">
+              <h6 class="fw-bold">Scheme Description</h6>
+              <p class="small">${escapeHtml(s.description)}</p>
+              <h6 class="fw-bold">Eligibility Requirements</h6>
+              <p class="small">${escapeHtml(s.eligibility_summary)}</p>
+              <h6 class="fw-bold">Financial Benefits &amp; Coverage</h6>
+              <p class="small">${escapeHtml(s.benefits_summary)}</p>
+              <h6 class="fw-bold">Application Procedure</h6>
+              <p class="small mb-0">${escapeHtml(s.application_procedure)}</p>
+            </div>
+            <div class="col-lg-4">
+              <div class="p-3 bg-light border rounded-3">
+                <h6 class="fw-bold mb-2">Key Criteria &amp; Deadlines</h6>
+                <div class="small mb-2"><strong>Education Levels:</strong> ${escapeHtml(s.education_levels.join(", "))}</div>
+                <div class="small mb-2"><strong>Income Ceiling:</strong> ${formatCurrencyINR(s.income_limit_inr)}</div>
+                <div class="small mb-2"><strong>ST Category Required:</strong> ${s.requires_st_category ? "Yes" : "Check guidelines"}</div>
+                <div class="small mb-2"><strong>Deadline / Cycle:</strong> ${escapeHtml(s.deadline_date || "Per official notice")}</div>
+                <div class="small text-muted mb-3">${escapeHtml(s.deadline_note || "")}</div>
+                <h6 class="fw-bold mb-2">Required Documents</h6>
+                <ul class="small ps-3 mb-3">
+                  ${s.required_documents.map(d => `<li>${escapeHtml(d)}</li>`).join("")}
+                </ul>
+                ${s.official_portal_url ? `<a href="${escapeHtml(s.official_portal_url)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary w-100">Visit Official Portal</a>` : ""}
+              </div>
+            </div>
+          </div>
+        `;
+      } catch (err) {
+        container.innerHTML = `<div class="alert alert-danger mb-0">${escapeHtml(err.message)}</div>`;
+      }
+    })();
+  </script>
+</body>
+</html>

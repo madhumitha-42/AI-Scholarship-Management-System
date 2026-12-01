@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Administrator Dashboard | Tribal Scholar AI Portal</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="/static/css/portal.css" rel="stylesheet" />
+</head>
+<body>
+  <header id="portal-header"></header>
+
+  <main class="container my-4">
+    <div id="admin-alert"></div>
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+      <div>
+        <h3 class="fw-bold mb-0">Administrator Dashboard</h3>
+        <div class="text-muted small" id="admin-dept">Ministry of Tribal Affairs — Review &amp; Scheme Administration</div>
+      </div>
+      <a href="/admin-applications" class="btn btn-gov-teal btn-sm">Review Applications Queue</a>
+    </div>
+
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-3"><div class="stat-tile navy"><div class="stat-value" id="st-students">-</div><div class="stat-label">Registered Students</div></div></div>
+      <div class="col-6 col-md-3"><div class="stat-tile"><div class="stat-value" id="st-apps">-</div><div class="stat-label">Total Applications</div></div></div>
+      <div class="col-6 col-md-3"><div class="stat-tile amber"><div class="stat-value" id="st-docs">-</div><div class="stat-label">Uploaded Documents</div></div></div>
+      <div class="col-6 col-md-3"><div class="stat-tile green"><div class="stat-value" id="st-schemes">-</div><div class="stat-label">Active Schemes</div></div></div>
+    </div>
+
+    <div class="row g-4 mb-4">
+      <div class="col-lg-7">
+        <div class="portal-card h-100">
+          <div class="d-flex justify-content-between align-items-center mb-3 gap-2">
+            <h5 class="fw-bold mb-0">Registered Students</h5>
+            <input type="text" id="student-search" class="form-control form-control-sm" style="max-width:220px;" placeholder="Search student/state..." oninput="loadStudents()" />
+          </div>
+          <div id="students-table" class="table-responsive small">Loading...</div>
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="portal-card h-100">
+          <h5 class="fw-bold mb-3">Recent Administrator Actions</h5>
+          <div id="audit-logs" class="small text-muted">Loading...</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="portal-card">
+      <h5 class="fw-bold mb-2">Add Scholarship / Fellowship Scheme</h5>
+      <p class="text-muted small mb-3">Add new schemes or update criteria. Mark non-official test entries clearly as Demonstration Data.</p>
+      <div id="scheme-alert"></div>
+      <form id="add-scheme-form" class="row g-2">
+        <div class="col-md-3"><input type="text" id="sc_code" class="form-control form-control-sm" placeholder="Unique Code (e.g., STATE-ST-01)" required /></div>
+        <div class="col-md-5"><input type="text" id="sc_title" class="form-control form-control-sm" placeholder="Full Scheme Title" required /></div>
+        <div class="col-md-4"><input type="text" id="sc_short" class="form-control form-control-sm" placeholder="Short Name" required /></div>
+        <div class="col-md-3">
+          <select id="sc_category" class="form-select form-select-sm">
+            <option value="Pre-Matric">Pre-Matric</option>
+            <option value="Post-Matric">Post-Matric</option>
+            <option value="Fellowship">Fellowship</option>
+            <option value="Top Class">Top Class</option>
+            <option value="Overseas">Overseas</option>
+            <option value="Demonstration">Demonstration</option>
+          </select>
+        </div>
+        <div class="col-md-3"><input type="text" id="sc_type" class="form-control form-control-sm" value="State / Institutional Scheme" required /></div>
+        <div class="col-md-3"><input type="text" id="sc_provider" class="form-control form-control-sm" value="State Tribal Welfare Department" required /></div>
+        <div class="col-md-3"><input type="number" id="sc_income" class="form-control form-control-sm" placeholder="Income Limit INR (optional)" /></div>
+        <div class="col-md-6"><input type="text" id="sc_levels" class="form-control form-control-sm" placeholder="Education Levels (comma-separated, e.g., Undergraduate, Postgraduate)" required /></div>
+        <div class="col-md-6"><input type="text" id="sc_docs" class="form-control form-control-sm" placeholder="Required Docs (comma-separated)" required /></div>
+        <div class="col-md-12"><textarea id="sc_desc" class="form-control form-control-sm" rows="2" placeholder="Description" required></textarea></div>
+        <div class="col-md-6"><input type="text" id="sc_elig" class="form-control form-control-sm" placeholder="Eligibility Summary" required /></div>
+        <div class="col-md-6"><input type="text" id="sc_ben" class="form-control form-control-sm" placeholder="Benefits Summary" required /></div>
+        <div class="col-md-8"><input type="text" id="sc_proc" class="form-control form-control-sm" placeholder="Application Procedure" required /></div>
+        <div class="col-md-4"><input type="text" id="sc_deadline" class="form-control form-control-sm" placeholder="Deadline / Cycle Note" /></div>
+        <div class="col-12 d-flex align-items-center justify-content-between flex-wrap gap-2 mt-2">
+          <div class="form-check">
+            <input type="checkbox" class="form-check-input" id="sc_demo" checked />
+            <label class="form-check-label small" for="sc_demo">Mark as Demonstration / Non-Official Entry</label>
+          </div>
+          <button type="submit" class="btn btn-gov-primary btn-sm px-4">Add Scheme</button>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <footer id="portal-footer" class="gov-footer"></footer>
+
+  <script src="/static/js/api.js"></script>
+  <script>
+    async function loadStats() {
+      const data = await apiRequest("/api/admin/stats");
+      document.getElementById("admin-dept").textContent = `${data.admin.full_name} — ${data.admin.department}`;
+      document.getElementById("st-students").textContent = data.stats.total_students;
+      document.getElementById("st-apps").textContent = data.stats.total_applications;
+      document.getElementById("st-docs").textContent = data.stats.total_documents;
+      document.getElementById("st-schemes").textContent = data.stats.total_scholarships;
+
+      const logsEl = document.getElementById("audit-logs");
+      logsEl.innerHTML = data.recent_actions.length
+        ? data.recent_actions.map(l => `<div class="border-bottom pb-2 mb-2"><strong>${escapeHtml(l.action)}</strong><br /><span>${escapeHtml(l.details)}</span></div>`).join("")
+        : "<p class='mb-0'>No admin review actions recorded yet.</p>";
+    }
+
+    async function loadStudents() {
+      const q = document.getElementById("student-search").value.trim();
+      const data = await apiRequest(`/api/admin/students${q ? "?q=" + encodeURIComponent(q) : ""}`);
+      const el = document.getElementById("students-table");
+      if (!data.students.length) {
+        el.innerHTML = "<p class='text-muted mb-0'>No students found.</p>";
+        return;
+      }
+      el.innerHTML = `<table class="table table-sm align-middle mb-0">
+        <thead><tr><th>Name</th><th>State</th><th>Level</th><th>Score</th><th>Income</th></tr></thead>
+        <tbody>${data.students.map(s => `
+          <tr>
+            <td><strong>${escapeHtml(s.full_name)}</strong><br /><span class="text-muted">${escapeHtml(s.email)}</span></td>
+            <td>${escapeHtml(s.state || "-")}</td>
+            <td>${escapeHtml(s.education_level)}</td>
+            <td>${s.academic_percentage !== null ? s.academic_percentage + "%" : "-"}</td>
+            <td>${s.annual_family_income !== null ? formatCurrencyINR(s.annual_family_income) : "-"}</td>
+          </tr>`).join("")}</tbody></table>`;
+    }
+
+    (async function () {
+      const auth = await renderPortalLayout("/admin", "admin");
+      if (!auth) return;
+      await loadStats();
+      await loadStudents();
+      window.onRealtimeEvent = (evt) => {
+        if (["student_registered", "application_updated", "document_uploaded", "document_verified", "scholarship_updated"].includes(evt.type)) {
+          loadStats();
+          loadStudents();
+        }
+      };
+
+      document.getElementById("add-scheme-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try {
+          const isDemo = document.getElementById("sc_demo").checked;
+          const inc = document.getElementById("sc_income").value;
+          const payload = {
+            code: document.getElementById("sc_code").value.trim(),
+            title: document.getElementById("sc_title").value.trim(),
+            short_name: document.getElementById("sc_short").value.trim(),
+            category: document.getElementById("sc_category").value,
+            scheme_type: document.getElementById("sc_type").value.trim(),
+            provider: document.getElementById("sc_provider").value.trim(),
+            income_limit_inr: inc !== "" ? parseInt(inc, 10) : null,
+            education_levels: document.getElementById("sc_levels").value.split(",").map(x => x.trim()).filter(Boolean),
+            required_documents: document.getElementById("sc_docs").value.split(",").map(x => x.trim()).filter(Boolean),
+            description: document.getElementById("sc_desc").value.trim(),
+            eligibility_summary: document.getElementById("sc_elig").value.trim(),
+            benefits_summary: document.getElementById("sc_ben").value.trim(),
+            application_procedure: document.getElementById("sc_proc").value.trim(),
+            deadline_date: document.getElementById("sc_deadline").value.trim(),
+            is_demo_data: isDemo,
+            is_verified_official: !isDemo,
+          };
+          const res = await apiRequest("/api/admin/scholarships", { method: "POST", body: JSON.stringify(payload) });
+          showAlert("scheme-alert", res.message, "success");
+          document.getElementById("add-scheme-form").reset();
+          await loadStats();
+        } catch (err) {
+          showAlert("scheme-alert", err.message, "danger");
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

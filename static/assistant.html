@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Scholarship Assistant | Tribal Scholar AI Portal</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="/static/css/portal.css" rel="stylesheet" />
+</head>
+<body>
+  <header id="portal-header"></header>
+
+  <main class="container my-4">
+    <div class="row g-4">
+      <div class="col-lg-8">
+        <div class="portal-card">
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+            <div>
+              <h3 class="fw-bold mb-0">AI Scholarship Assistant</h3>
+              <p class="text-muted small mb-0">Grounded in verified Ministry of Tribal Affairs scheme guidelines and your application status.</p>
+            </div>
+            <span id="chat-mode-badge" class="badge text-bg-info">Ready</span>
+          </div>
+          <div class="disclaimer-box mb-3">
+            Responses use verified scheme knowledge stored in this portal and never fabricate official deadlines or amounts. Official authorities determine final eligibility.
+          </div>
+
+          <div id="chat-window" class="chat-window mb-3">
+            <div class="chat-bubble bot">Namaste! Ask me about Pre-Matric, Post-Matric, National Fellowship (NFST), Top Class Education, National Overseas Scholarship, required documents, application steps, or your application status.</div>
+          </div>
+
+          <form id="chat-form" class="d-flex gap-2">
+            <input type="text" id="chat-input" class="form-control" required placeholder="Type your scholarship question..." />
+            <button type="submit" class="btn btn-gov-teal px-4">Ask</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="col-lg-4">
+        <div class="portal-card">
+          <h5 class="fw-bold mb-2">Quick Questions</h5>
+          <div class="d-grid gap-2">
+            <button type="button" class="btn btn-sm btn-outline-primary text-start" onclick="askPreset('What is the income limit and eligibility for Post-Matric ST Scholarship?')">Post-Matric income limit &amp; eligibility</button>
+            <button type="button" class="btn btn-sm btn-outline-primary text-start" onclick="askPreset('What documents are required for Top Class Education ST Scholarship?')">Documents for Top Class Education</button>
+            <button type="button" class="btn btn-sm btn-outline-primary text-start" onclick="askPreset('Tell me about the National Fellowship (NFST) for Ph.D. students.')">National Fellowship (NFST) details</button>
+            <button type="button" class="btn btn-sm btn-outline-primary text-start" onclick="askPreset('How does the National Overseas Scholarship for ST students work?')">National Overseas Scholarship (NOS)</button>
+            <button type="button" class="btn btn-sm btn-outline-primary text-start" onclick="askPreset('What is my current application status?')">Check my application status</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer id="portal-footer" class="gov-footer"></footer>
+
+  <script src="/static/js/api.js"></script>
+  <script>
+    function appendBubble(text, role) {
+      const win = document.getElementById("chat-window");
+      const div = document.createElement("div");
+      div.className = `chat-bubble ${role}`;
+      div.textContent = text;
+      win.appendChild(div);
+      win.scrollTop = win.scrollHeight;
+      return div;
+    }
+
+    async function sendQuestion(q) {
+      if (!q.trim()) return;
+      appendBubble(q, "user");
+      const typingBubble = appendBubble("Thinking with verified scheme knowledge...", "bot");
+      try {
+        const res = await apiRequest("/api/chatbot/ask", {
+          method: "POST",
+          body: JSON.stringify({ question: q }),
+        });
+        document.getElementById("chat-mode-badge").textContent =
+          res.engine_mode === "gemini" ? "Gemini AI Grounded" : "Verified Knowledge Fallback";
+        // Smooth live response streaming effect
+        const words = res.answer.split(" ");
+        typingBubble.textContent = "";
+        const win = document.getElementById("chat-window");
+        for (let i = 0; i < words.length; i += 3) {
+          typingBubble.textContent += (i === 0 ? "" : " ") + words.slice(i, i + 3).join(" ");
+          win.scrollTop = win.scrollHeight;
+          await new Promise(r => setTimeout(r, 12));
+        }
+      } catch (err) {
+        typingBubble.textContent = "Error: " + err.message;
+      }
+    }
+
+    function askPreset(text) {
+      sendQuestion(text);
+    }
+
+    (async function () {
+      await renderPortalLayout("/assistant");
+      document.getElementById("chat-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const input = document.getElementById("chat-input");
+        const q = input.value;
+        input.value = "";
+        sendQuestion(q);
+      });
+    })();
+  </script>
+</body>
+</html>

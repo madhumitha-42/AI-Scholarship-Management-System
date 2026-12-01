@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Application Tracking | Tribal Scholar AI Portal</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="/static/css/portal.css" rel="stylesheet" />
+</head>
+<body>
+  <header id="portal-header"></header>
+
+  <main class="container my-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+      <div>
+        <h3 class="fw-bold mb-0">Application Status Tracking</h3>
+        <p class="text-muted small mb-0">Track progress across Draft, Submitted, Under Review, Documents Required, Approved, and Rejected stages.</p>
+      </div>
+      <a href="/apply" class="btn btn-gov-primary btn-sm">+ Start New Application</a>
+    </div>
+    <div id="track-alert"></div>
+    <div id="applications-list" class="row g-3">
+      <div class="col-12 text-muted small">Loading your applications...</div>
+    </div>
+  </main>
+
+  <footer id="portal-footer" class="gov-footer"></footer>
+
+  <script src="/static/js/api.js"></script>
+  <script>
+    async function submitDraft(appId) {
+      try {
+        const res = await apiRequest(`/api/applications/${appId}/submit`, { method: "POST" });
+        showAlert("track-alert", res.message, "success");
+        await loadTracking();
+      } catch (err) {
+        showAlert("track-alert", err.message, "danger");
+      }
+    }
+
+    async function uploadMissingDoc(e, appId) {
+      e.preventDefault();
+      const form = e.target;
+      const fd = new FormData();
+      fd.append("document_type", form.querySelector("select").value);
+      fd.append("file", form.querySelector("input[type='file']").files[0]);
+      try {
+        const res = await apiRequest(`/api/applications/${appId}/documents`, { method: "POST", body: fd });
+        showAlert("track-alert", res.message, "success");
+        await loadTracking();
+      } catch (err) {
+        showAlert("track-alert", err.message, "danger");
+      }
+    }
+
+    async function loadTracking() {
+      const res = await apiRequest("/api/applications");
+      const el = document.getElementById("applications-list");
+      const apps = res.applications || [];
+      if (!apps.length) {
+        el.innerHTML = `<div class="col-12"><div class="portal-card">No applications submitted yet. <a href="/apply">Start an application</a>.</div></div>`;
+        return;
+      }
+      el.innerHTML = apps.map(a => `
+        <div class="col-12">
+          <div class="portal-card">
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+              <div>
+                <span class="small text-muted">Reference #: <strong>${escapeHtml(a.reference_number)}</strong></span>
+                <h5 class="fw-bold mb-1">${escapeHtml(a.scholarship_title)}</h5>
+                <div class="small text-muted">${escapeHtml(a.institution_name)} • ${escapeHtml(a.course_name)} (${escapeHtml(a.academic_year_applying)})</div>
+              </div>
+              <div class="text-end">
+                <span class="status-pill ${statusClass(a.status)}">${escapeHtml(a.status)}</span>
+                ${(a.status === "Draft" || a.status === "Documents Required") ? `
+                  <div class="mt-2">
+                    <button class="btn btn-sm btn-gov-teal" onclick="submitDraft(${a.id})">${a.status === "Draft" ? "Submit Application" : "Resubmit for Review"}</button>
+                  </div>` : ""}
+              </div>
+            </div>
+
+            ${a.remarks ? `<div class="alert alert-info py-2 px-3 small mb-3"><strong>Official Remarks:</strong> ${escapeHtml(a.remarks)}</div>` : ""}
+            ${a.missing_documents.length ? `<div class="alert alert-warning py-2 px-3 small mb-3"><strong>Missing Documents Notice:</strong> ${escapeHtml(a.missing_documents.join(", "))}</div>` : ""}
+
+            <div class="row g-3">
+              <div class="col-md-6">
+                <h6 class="fw-bold small">Status Timeline</h6>
+                <ul class="timeline-list small">
+                  ${a.status_history.map(h => `
+                    <li class="timeline-item">
+                      <strong>${escapeHtml(h.new_status)}</strong> <span class="text-muted">(${escapeHtml(h.changed_by_role)})</span><br />
+                      <span class="text-muted">${escapeHtml(h.remarks || "")}</span>
+                    </li>`).join("")}
+                </ul>
+              </div>
+              <div class="col-md-6">
+                <h6 class="fw-bold small">Uploaded Documents (${a.documents.length})</h6>
+                ${a.documents.length ? `<ul class="list-group list-group-flush small mb-2">${a.documents.map(d => `
+                  <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                    <span>${escapeHtml(d.document_type)} <span class="status-pill ${statusClass(d.verification_status)} ms-1">${escapeHtml(d.verification_status)}</span></span>
+                    <a href="${escapeHtml(d.download_url)}" class="btn btn-sm btn-outline-secondary">Download</a>
+                  </li>`).join("")}</ul>` : `<p class="small text-muted">No documents uploaded yet.</p>`}
+
+                ${(a.status === "Draft" || a.status === "Documents Required") ? `
+                  <form class="row g-2 align-items-center mt-1" onsubmit="uploadMissingDoc(event, ${a.id})">
+                    <div class="col-5">
+                      <select class="form-select form-select-sm" required>
+                        ${a.required_documents.map(rd => `<option value="${escapeHtml(rd)}">${escapeHtml(rd)}</option>`).join("")}
+                        <option value="Supporting Document">Supporting Document</option>
+                      </select>
+                    </div>
+                    <div class="col-5"><input type="file" class="form-control form-control-sm" accept=".pdf,.png,.jpg,.jpeg" required /></div>
+                    <div class="col-2"><button type="submit" class="btn btn-sm btn-gov-primary w-100">Add</button></div>
+                  </form>` : ""}
+              </div>
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    (async function () {
+      const auth = await renderPortalLayout("/tracking", "student");
+      if (auth) await loadTracking();
+      window.onRealtimeEvent = (evt) => {
+        if (["application_updated", "document_verified", "document_uploaded"].includes(evt.type)) {
+          loadTracking();
+        }
+      };
+    })();
+  </script>
+</body>
+</html>
